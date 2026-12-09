@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">PLANET-HOME</string>
+    <string name="service_description">前面のアプリに合わせてキーボードを切り替えます。入力内容は読み取りません。</string>
+</resources>
