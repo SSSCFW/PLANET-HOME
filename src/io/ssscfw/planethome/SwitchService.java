@@ -44,16 +44,32 @@ public final class SwitchService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || !Ime.prefs(this).getBoolean(Ime.ENABLED, false)
-                || event.getPackageName() == null || event.getClassName() == null) return;
+                || event.getPackageName() == null) return;
         String pkg = event.getPackageName().toString();
         if ("android".equals(pkg) || "com.android.systemui".equals(pkg)
                 || Ime.find(Ime.enabled(this), pkg) != null) return;
-        String cls = event.getClassName().toString();
+        CharSequence name = event.getClassName();
+        String cls = name == null ? "" : name.toString();
         if (cls.startsWith(".")) cls = pkg + cls;
-        if (!isActivity(pkg, cls)) return;
+        boolean activity = !cls.isEmpty() && isActivity(pkg, cls);
+        int paneFlags = AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE
+                | AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED
+                | AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED;
+        boolean paneChange = (event.getContentChangeTypes() & paneFlags) != 0;
+        // Some windows identify a view rather than their owning Activity.
+        // Accept those only for launchable apps, not keyboard or transient panes.
+        if (!Policy.isForegroundSignal(activity, !activity && !paneChange && isLaunchable(pkg),
+                paneChange)) return;
         foreground = pkg;
         handler.removeCallbacks(update);
         handler.postDelayed(update, 100);
+    }
+
+    private boolean isLaunchable(String pkg) {
+        PackageManager pm = getPackageManager();
+        if (pm.getLaunchIntentForPackage(pkg) != null) return true;
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(pkg);
+        return !pm.queryIntentActivities(home, 0).isEmpty();
     }
 
     private boolean isActivity(String pkg, String cls) {

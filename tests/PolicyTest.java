@@ -18,6 +18,10 @@ public final class PolicyTest {
         expect(null, Policy.choose("com.termux", true, false, true, G, null));
         expect(null, Policy.choose(null, true, false, true, G, S));
         expect(S, Policy.choose("com.termux.x11", true, false, true, G, S));
-        System.out.println("11 policy assertions passed");
+        expect(true, Policy.isForegroundSignal(true, false, false));
+        expect(true, Policy.isForegroundSignal(false, true, false));
+        expect(false, Policy.isForegroundSignal(false, true, true));
+        expect(false, Policy.isForegroundSignal(false, false, false));
+        System.out.println("15 policy assertions passed");
     }
 }
