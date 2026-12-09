@@ -4,16 +4,13 @@ Termuxが前面のときだけGboard、それ以外はSimeji。Android 16以降�
 
 ## セットアップ
 
-GboardとSimejiをAndroidのキーボード設定で有効にしてから、WindowsのPowerShellで実行します。
+1. `PLANET-HOME.apk` をインストールします。
+2. Androidのキーボード設定でGboardとSimejiを有効にします。
+3. PLANET-HOMEの「ユーザー補助」から同名サービスを有効にして、「自動切替」をオンにします。
 
-```powershell
-adb -d install .\PLANET-HOME.apk
-adb -d shell pm grant io.ssscfw.planethome android.permission.WRITE_SECURE_SETTINGS
-```
+root・Tasker・ADB権限付与は不要です。Termuxのシェルをバックグラウンドに残しても、前面アプリで切り替わります。
 
-PLANET-HOMEを開き、**ユーザー補助**の行からPLANET-HOMEを有効にして、アプリに戻り**自動切替**をオンにします。初回以降はPC不要です。Termuxを終了する必要はありません。
-
-標準のTermuxアプリ（`com.termux`）と全画面での切替を対象にしています。画面内容の取得なし、通信権限なし。自動切替をオフにするとSimejiへ戻ります。
+標準のTermuxアプリ（`com.termux`）と全画面での切替を対象にしています。画面内容の取得なし、通信権限なし。アプリ内で自動切替をオフにするとSimejiへ戻ります。サービスを強制終了した場合は、Androidの設定で戻してください。
 
 ## ビルド
 

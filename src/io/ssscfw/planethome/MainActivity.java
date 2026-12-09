@@ -2,8 +2,6 @@ package io.ssscfw.planethome;
 
 import android.app.Activity;
 import android.accessibilityservice.AccessibilityServiceInfo;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -27,9 +25,8 @@ import android.widget.Toast;
 import java.util.List;
 
 public final class MainActivity extends Activity {
-    private static final String GRANT = "adb -d shell pm grant io.ssscfw.planethome android.permission.WRITE_SECURE_SETTINGS";
     private int ink, muted, line, panel, accent;
-    private Row keyboards, access, permission;
+    private Row keyboards, access;
     private Switch toggle;
     private boolean ready;
 
@@ -99,10 +96,11 @@ public final class MainActivity extends Activity {
         toggle.setOnClickListener(v -> {
             boolean active = isActive();
             if (active) {
+                boolean restored = SwitchService.restoreSimeji();
                 Ime.prefs(this).edit().putBoolean(Ime.ENABLED, false).apply();
-                if (!Ime.restore(this)) toast("キーボード設定からSimejiに戻してください");
+                if (!restored) toast("キーボード設定からSimejiに戻してください");
             } else if (ready) {
-                if (Ime.restore(this)) Ime.prefs(this).edit().putBoolean(Ime.ENABLED, true).apply();
+                if (SwitchService.restoreSimeji()) Ime.prefs(this).edit().putBoolean(Ime.ENABLED, true).apply();
                 else toast("Simejiに切り替えられません");
             }
             refresh();
@@ -112,11 +110,6 @@ public final class MainActivity extends Activity {
         keyboards = new Row(stack, "キーボード", () -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         divider(stack);
         access = new Row(stack, "ユーザー補助", () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        divider(stack);
-        permission = new Row(stack, "ADB権限", () -> {
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("ADB", GRANT));
-            toast("ADBコマンドをコピーしました");
-        });
     }
 
     @Override protected void onResume() { super.onResume(); refresh(); }
@@ -125,7 +118,6 @@ public final class MainActivity extends Activity {
         List<InputMethodInfo> list = Ime.enabled(this);
         boolean g = Ime.find(list, Ime.GBOARD) != null;
         boolean s = Ime.find(list, Ime.SIMEJI) != null;
-        boolean adb = Ime.allowed(this);
         boolean service = false;
         for (AccessibilityServiceInfo entry : getSystemService(AccessibilityManager.class)
                 .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
@@ -134,12 +126,11 @@ public final class MainActivity extends Activity {
                 break;
             }
         }
-        ready = g && s && adb && service;
+        ready = g && s && service;
         toggle.setChecked(isActive());
         toggle.setEnabled(ready || isActive());
         keyboards.status(g && s ? "設定済み" : !g && !s ? "未設定" : g ? "Simeji未設定" : "Gboard未設定");
         access.status(service ? "有効" : "未設定");
-        permission.status(adb ? "許可済み" : "コマンドをコピー");
     }
 
     private boolean isActive() { return Ime.prefs(this).getBoolean(Ime.ENABLED, false); }

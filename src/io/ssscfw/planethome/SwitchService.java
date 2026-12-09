@@ -8,18 +8,37 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 import java.util.List;
 
 public final class SwitchService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String foreground;
+    private static SwitchService connected;
+
+    @Override protected void onServiceConnected() { connected = this; }
+
+    static boolean restoreSimeji() {
+        SwitchService service = connected;
+        return service != null && service.select(Ime.find(Ime.enabled(service), Ime.SIMEJI));
+    }
+
+    private boolean select(String id) {
+        if (id == null) return false;
+        try {
+            InputMethodInfo current = getSystemService(InputMethodManager.class).getCurrentInputMethodInfo();
+            return (current != null && id.equals(current.getId()))
+                    || getSoftKeyboardController().switchToInputMethod(id);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
     private final Runnable update = () -> {
-        if (!Ime.allowed(this)) return;
         List<InputMethodInfo> list = Ime.enabled(this);
         String target = Policy.choose(foreground, true, Ime.find(list, foreground) != null,
                 Ime.prefs(this).getBoolean(Ime.ENABLED, false),
                 Ime.find(list, Ime.GBOARD), Ime.find(list, Ime.SIMEJI));
-        if (target != null) Ime.select(this, target);
+        if (target != null) select(target);
     };
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -48,9 +67,15 @@ public final class SwitchService extends AccessibilityService {
 
     @Override public void onInterrupt() { handler.removeCallbacks(update); }
 
+    @Override public void onDestroy() {
+        handler.removeCallbacks(update);
+        if (connected == this) connected = null;
+        super.onDestroy();
+    }
+
     @Override public boolean onUnbind(Intent intent) {
         handler.removeCallbacks(update);
-        if (Ime.prefs(this).getBoolean(Ime.ENABLED, false)) Ime.restore(this);
+        if (connected == this) connected = null;
         return super.onUnbind(intent);
     }
 }

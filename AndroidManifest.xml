@@ -1,7 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.ssscfw.planethome" android:versionCode="1" android:versionName="1.0">
+    package="io.ssscfw.planethome" android:versionCode="2" android:versionName="1.1">
     <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36" />
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <queries>
         <package android:name="com.termux" />
         <package android:name="com.google.android.inputmethod.latin" />
