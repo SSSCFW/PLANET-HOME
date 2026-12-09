@@ -40,11 +40,6 @@ public final class MainActivity extends Activity {
         line = c(dark ? "#34453B" : "#DAE4DA");
         panel = c(dark ? "#1D2822" : "#FFFFFF");
         accent = c(dark ? "#A5D9B6" : "#246244");
-        WindowInsetsController controller = getWindow().getInsetsController();
-        if (controller != null) {
-            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            controller.setSystemBarsAppearance(dark ? 0 : mask, mask);
-        }
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(background);
         scroll.setFillViewport(true);
@@ -54,7 +49,14 @@ public final class MainActivity extends Activity {
             return insets;
         });
         setContentView(scroll);
-        scroll.requestApplyInsets();
+        scroll.post(() -> {
+            WindowInsetsController controller = scroll.getWindowInsetsController();
+            if (controller == null) return;
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            controller.setSystemBarsAppearance(dark ? 0 : mask, mask);
+            scroll.requestApplyInsets();
+        });
 
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
